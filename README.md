@@ -25,6 +25,30 @@ board.rotate_footprint(i, 90.0)?;
 kicad_pcb::write_board(&board, Path::new("board.kicad_pcb"))?;
 ```
 
+## Examples
+
+Two short programs in `crates/kicad-pcb/examples` show the library at work.
+
+List every net, its net class and the pads it connects:
+
+```
+$ cargo run --example list_nets -- board.kicad_pcb
+GND                  Default    R1.2 R2.2
+VCC                  Default    R1.1 R2.1
+```
+
+Move one part and save the board. Only that part's position line changes:
+
+```
+$ cargo run --example move_footprint -- board.kicad_pcb R1 2.5 -1 moved.kicad_pcb
+moved R1 by (2.5, -1) mm; 1 of 298 lines changed
+$ diff board.kicad_pcb moved.kicad_pcb
+93c93
+< 		(at 5 5)
+---
+> 		(at 7.5 4)
+```
+
 ## What it can do
 
 - **Read** a board and its `.kicad_pro` into a typed model: footprints, pads, tracks, arcs, vias, zones,

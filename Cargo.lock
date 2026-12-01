@@ -403,7 +403,7 @@ dependencies = [
 
 [[package]]
 name = "kicad-demos"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "kicad-pcb",
  "serde",
@@ -412,7 +412,7 @@ dependencies = [
 
 [[package]]
 name = "kicad-pcb"
-version = "0.1.0"
+version = "0.1.1"
 dependencies = [
  "compact_str",
  "geo",
