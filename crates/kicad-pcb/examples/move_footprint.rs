@@ -6,7 +6,11 @@
 use std::path::Path;
 
 fn mm(s: &str) -> Result<i64, Box<dyn std::error::Error>> {
-    Ok((s.parse::<f64>()? * 1_000_000.0).round() as i64) // KiCad lengths are integer nanometres
+    let v: f64 = s.parse()?;
+    if !v.is_finite() || v.abs() > 10_000.0 {
+        return Err(format!("{s} is not a distance in mm").into());
+    }
+    Ok((v * 1_000_000.0).round() as i64) // KiCad lengths are integer nanometres
 }
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
@@ -17,6 +21,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         );
     };
 
+    let before = std::fs::read_to_string(input)?;
     let mut board = kicad_pcb::read_board(Path::new(input))?;
     let i = board.footprint_index(reference)?;
     let fp = &mut board.footprints[i];
@@ -24,13 +29,14 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     fp.position[1] += mm(dy)?;
     kicad_pcb::write_board(&board, Path::new(output))?;
 
-    let before = std::fs::read_to_string(input)?;
     let after = std::fs::read_to_string(output)?;
+    let (b, a) = (before.lines().count(), after.lines().count());
     let changed = before
         .lines()
         .zip(after.lines())
-        .filter(|(a, b)| a != b)
-        .count();
+        .filter(|(x, y)| x != y)
+        .count()
+        + b.abs_diff(a);
     println!(
         "moved {reference} by ({dx}, {dy}) mm; {changed} of {} lines changed",
         before.lines().count()

@@ -37,7 +37,8 @@ GND                  Default    R1.2 R2.2
 VCC                  Default    R1.1 R2.1
 ```
 
-Move one part and save the board. Only that part's position line changes:
+Move one part and save the board. On this board only the part's position line changes (keepout zones inside a
+footprint move with it):
 
 ```
 $ cargo run --example move_footprint -- board.kicad_pcb R1 2.5 -1 moved.kicad_pcb
