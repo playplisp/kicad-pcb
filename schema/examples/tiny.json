@@ -1,0 +1,411 @@
+{
+ "format": 1,
+ "source": {
+  "generator": "hand-written example",
+  "file": "tiny.kicad_pcb",
+  "file_version": 20241229
+ },
+ "board": {
+  "thickness": 1600000,
+  "outline": [
+   {
+    "outer": [
+     [
+      20000000,
+      10000000
+     ],
+     [
+      0,
+      10000000
+     ],
+     [
+      0,
+      0
+     ],
+     [
+      20000000,
+      0
+     ]
+    ],
+    "holes": []
+   }
+  ],
+  "layers": [
+   {
+    "id": 0,
+    "name": "F.Cu",
+    "kind": "signal"
+   },
+   {
+    "id": 2,
+    "name": "B.Cu",
+    "kind": "signal"
+   }
+  ],
+  "rules": {
+   "min_clearance": 200000,
+   "min_track_width": 200000,
+   "min_via_diameter": 600000,
+   "min_through_drill": 300000,
+   "min_copper_edge_clearance": 300000
+  },
+  "net_classes": [
+   {
+    "name": "Default",
+    "clearance": 200000,
+    "track_width": 250000,
+    "via_diameter": 600000,
+    "via_drill": 300000
+   }
+  ]
+ },
+ "nets": [
+  {
+   "name": "GND",
+   "class": "Default"
+  },
+  {
+   "name": "VCC",
+   "class": "Default"
+  }
+ ],
+ "footprints": [
+  {
+   "reference": "R1",
+   "value": "10k",
+   "lib_id": "Resistor_SMD:R_0603_1608Metric",
+   "position": [
+    5000000,
+    5000000
+   ],
+   "rotation": 0,
+   "side": "front",
+   "attributes": [
+    "smd"
+   ],
+   "pads": [
+    {
+     "number": "1",
+     "kind": "smd",
+     "shape": "rect",
+     "position": [
+      4175000,
+      5000000
+     ],
+     "rotation": 0,
+     "size": [
+      800000,
+      950000
+     ],
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null,
+     "net": "VCC",
+     "polygons": {
+      "F.Cu": [
+       {
+        "outer": [
+         [
+          3775000,
+          4525000
+         ],
+         [
+          4575000,
+          4525000
+         ],
+         [
+          4575000,
+          5475000
+         ],
+         [
+          3775000,
+          5475000
+         ]
+        ],
+        "holes": []
+       }
+      ]
+     }
+    },
+    {
+     "number": "2",
+     "kind": "smd",
+     "shape": "rect",
+     "position": [
+      5825000,
+      5000000
+     ],
+     "rotation": 0,
+     "size": [
+      800000,
+      950000
+     ],
+     "layers": [
+      "F.Cu",
+      "F.Mask",
+      "F.Paste"
+     ],
+     "drill": null,
+     "net": "GND",
+     "polygons": {
+      "F.Cu": [
+       {
+        "outer": [
+         [
+          5425000,
+          4525000
+         ],
+         [
+          6225000,
+          4525000
+         ],
+         [
+          6225000,
+          5475000
+         ],
+         [
+          5425000,
+          5475000
+         ]
+        ],
+        "holes": []
+       }
+      ]
+     }
+    }
+   ]
+  },
+  {
+   "reference": "R2",
+   "value": "10k",
+   "lib_id": "Resistor_SMD:R_0603_1608Metric",
+   "position": [
+    15000000,
+    5000000
+   ],
+   "rotation": 2700,
+   "side": "back",
+   "attributes": [
+    "smd"
+   ],
+   "pads": [
+    {
+     "number": "1",
+     "kind": "smd",
+     "shape": "rect",
+     "position": [
+      15000000,
+      4175000
+     ],
+     "rotation": 2700,
+     "size": [
+      800000,
+      950000
+     ],
+     "layers": [
+      "B.Cu",
+      "B.Mask",
+      "B.Paste"
+     ],
+     "drill": null,
+     "net": "VCC",
+     "polygons": {
+      "B.Cu": [
+       {
+        "outer": [
+         [
+          15475000,
+          3775000
+         ],
+         [
+          15475000,
+          4575000
+         ],
+         [
+          14525000,
+          4575000
+         ],
+         [
+          14525000,
+          3775000
+         ]
+        ],
+        "holes": []
+       }
+      ]
+     }
+    },
+    {
+     "number": "2",
+     "kind": "smd",
+     "shape": "rect",
+     "position": [
+      15000000,
+      5825000
+     ],
+     "rotation": 2700,
+     "size": [
+      800000,
+      950000
+     ],
+     "layers": [
+      "B.Cu",
+      "B.Mask",
+      "B.Paste"
+     ],
+     "drill": null,
+     "net": "GND",
+     "polygons": {
+      "B.Cu": [
+       {
+        "outer": [
+         [
+          15475000,
+          5425000
+         ],
+         [
+          15475000,
+          6225000
+         ],
+         [
+          14525000,
+          6225000
+         ],
+         [
+          14525000,
+          5425000
+         ]
+        ],
+        "holes": []
+       }
+      ]
+     }
+    }
+   ]
+  }
+ ],
+ "tracks": [
+  {
+   "start": [
+    10000000,
+    2000000
+   ],
+   "end": [
+    15000000,
+    2000000
+   ],
+   "width": 250000,
+   "layer": "B.Cu",
+   "net": "VCC"
+  },
+  {
+   "start": [
+    15000000,
+    2000000
+   ],
+   "end": [
+    15000000,
+    4175000
+   ],
+   "width": 250000,
+   "layer": "B.Cu",
+   "net": "VCC"
+  },
+  {
+   "start": [
+    4175000,
+    2000000
+   ],
+   "end": [
+    4175000,
+    5000000
+   ],
+   "width": 250000,
+   "layer": "F.Cu",
+   "net": "VCC"
+  },
+  {
+   "start": [
+    4175000,
+    2000000
+   ],
+   "end": [
+    10000000,
+    2000000
+   ],
+   "width": 250000,
+   "layer": "F.Cu",
+   "net": "VCC"
+  }
+ ],
+ "arcs": [],
+ "vias": [
+  {
+   "position": [
+    10000000,
+    2000000
+   ],
+   "diameter": 600000,
+   "drill": 300000,
+   "layers": [
+    "F.Cu",
+    "B.Cu"
+   ],
+   "kind": "through",
+   "net": "VCC"
+  }
+ ],
+ "zones": [
+  {
+   "net": "GND",
+   "layers": [
+    "B.Cu"
+   ],
+   "priority": 0,
+   "outline": {
+    "outer": [
+     [
+      500000,
+      6500000
+     ],
+     [
+      19500000,
+      6500000
+     ],
+     [
+      19500000,
+      9500000
+     ],
+     [
+      500000,
+      9500000
+     ]
+    ],
+    "holes": []
+   },
+   "keepout": null,
+   "filled": {}
+  }
+ ],
+ "graphics": [
+  {
+   "layer": "Edge.Cuts",
+   "kind": "rect",
+   "points": [
+    [
+     0,
+     0
+    ],
+    [
+     20000000,
+     10000000
+    ]
+   ],
+   "width": 100000,
+   "filled": false
+  }
+ ]
+}

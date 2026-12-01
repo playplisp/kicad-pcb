@@ -1,0 +1,13 @@
+[package]
+name = "kicad-demos"
+description = "Five small tools built on the KiCad board library: quote, check, diff, batch edit, generate"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+publish = false
+
+[dependencies]
+kicad-pcb = { path = "../kicad-pcb", version = "0.1" }
+serde.workspace = true
+serde_json.workspace = true

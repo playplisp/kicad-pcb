@@ -1,0 +1,27 @@
+[package]
+name = "kicad-pcb"
+description = "Read, edit and write KiCad boards (.kicad_pcb) without KiCad, checked against KiCad itself"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+
+readme = "../../README.md"
+keywords = ["kicad", "pcb", "eda", "electronics"]
+categories = ["parser-implementations", "science"]
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+compact_str = "0.9"
+geo = { version = "0.33", default-features = false }
+# Net class patterns: KiCad matches them as a wildcard or as an anchored regular expression.
+regex = { version = "1", default-features = false, features = ["std", "unicode-perl"] }
+
+[dev-dependencies]
+jsonschema = { version = "0.63", default-features = false }
+
+# The wasm32 smoke module (tests/wasm/smoke.mjs runs it in Node): read, dump, edit and write a board.
+[[example]]
+name = "wasm_smoke"
+crate-type = ["cdylib"]

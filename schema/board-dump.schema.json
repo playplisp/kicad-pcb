@@ -1,0 +1,275 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/playplisp/kicad-pcb/schema/board-dump.schema.json",
+  "title": "kicad-pcb canonical board dump, format 1",
+  "description": "Written by a script inside KiCad (KiCad's own code) and by the reader, so the two can be compared. Lengths are integer nanometres, angles integer tenths of a degree, points [x, y] in board coordinates (KiCad's: x right, y down). Rules for ordering are in schema/README.md.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "source", "board", "nets", "footprints", "tracks", "arcs", "vias", "zones", "graphics"],
+  "properties": {
+    "format": { "const": 1 },
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["generator", "file"],
+      "properties": {
+        "generator": { "type": "string", "description": "e.g. 'kicad 10.0.1 pcbnew' or 'kicad-pcb 0.1.0'" },
+        "file": { "type": "string", "description": "Board file name, no directory" },
+        "file_version": { "type": "integer", "description": "The (version N) of the .kicad_pcb file" }
+      }
+    },
+    "board": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["thickness", "outline", "layers", "rules", "net_classes"],
+      "properties": {
+        "thickness": { "$ref": "#/$defs/length" },
+        "outline": { "type": "array", "items": { "$ref": "#/$defs/polygon" }, "description": "Board outline from Edge.Cuts, as KiCad builds it (outer polygons with holes)" },
+        "layers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["id", "name", "kind"],
+            "properties": {
+              "id": { "type": "integer", "description": "KiCad's layer id" },
+              "name": { "type": "string", "description": "Canonical name, e.g. F.Cu, In1.Cu" },
+              "user_name": { "type": "string" },
+              "kind": { "enum": ["signal", "power", "mixed", "jumper", "user"] }
+            }
+          }
+        },
+        "rules": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Board-wide minimums from the design settings",
+          "required": ["min_clearance", "min_track_width", "min_via_diameter", "min_through_drill", "min_copper_edge_clearance"],
+          "properties": {
+            "min_clearance": { "$ref": "#/$defs/length" },
+            "min_track_width": { "$ref": "#/$defs/length" },
+            "min_via_diameter": { "$ref": "#/$defs/length" },
+            "min_via_annular_width": { "$ref": "#/$defs/length" },
+            "min_through_drill": { "$ref": "#/$defs/length" },
+            "min_hole_clearance": { "$ref": "#/$defs/length" },
+            "min_copper_edge_clearance": { "$ref": "#/$defs/length" }
+          }
+        },
+        "net_classes": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["name", "clearance", "track_width", "via_diameter", "via_drill"],
+            "properties": {
+              "name": { "type": "string" },
+              "clearance": { "$ref": "#/$defs/length" },
+              "track_width": { "$ref": "#/$defs/length" },
+              "via_diameter": { "$ref": "#/$defs/length" },
+              "via_drill": { "$ref": "#/$defs/length" },
+              "diff_pair_width": { "$ref": "#/$defs/length" },
+              "diff_pair_gap": { "$ref": "#/$defs/length" }
+            }
+          }
+        }
+      }
+    },
+    "nets": {
+      "type": "array",
+      "description": "Every net except the unconnected net (code 0)",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "class"],
+        "properties": {
+          "name": { "type": "string" },
+          "class": { "type": "string" }
+        }
+      }
+    },
+    "footprints": { "type": "array", "items": { "$ref": "#/$defs/footprint" } },
+    "tracks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start", "end", "width", "layer", "net"],
+        "properties": {
+          "uuid": { "type": "string" },
+          "start": { "$ref": "#/$defs/point" },
+          "end": { "$ref": "#/$defs/point" },
+          "width": { "$ref": "#/$defs/length" },
+          "layer": { "type": "string" },
+          "net": { "$ref": "#/$defs/net_ref" },
+          "locked": { "type": "boolean" }
+        }
+      }
+    },
+    "arcs": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["start", "mid", "end", "width", "layer", "net"],
+        "properties": {
+          "uuid": { "type": "string" },
+          "start": { "$ref": "#/$defs/point" },
+          "mid": { "$ref": "#/$defs/point" },
+          "end": { "$ref": "#/$defs/point" },
+          "width": { "$ref": "#/$defs/length" },
+          "layer": { "type": "string" },
+          "net": { "$ref": "#/$defs/net_ref" },
+          "locked": { "type": "boolean" }
+        }
+      }
+    },
+    "vias": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["position", "diameter", "drill", "layers", "kind", "net"],
+        "properties": {
+          "uuid": { "type": "string" },
+          "position": { "$ref": "#/$defs/point" },
+          "diameter": { "$ref": "#/$defs/length" },
+          "drill": { "$ref": "#/$defs/length" },
+          "layers": { "type": "array", "items": { "type": "string" }, "minItems": 2, "maxItems": 2, "description": "Top and bottom copper layer" },
+          "kind": { "enum": ["through", "blind_buried", "micro"] },
+          "net": { "$ref": "#/$defs/net_ref" },
+          "locked": { "type": "boolean" }
+        }
+      }
+    },
+    "zones": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["net", "layers", "priority", "outline", "keepout", "filled"],
+        "properties": {
+          "uuid": { "type": "string" },
+          "name": { "type": "string" },
+          "net": { "$ref": "#/$defs/net_ref" },
+          "layers": { "type": "array", "items": { "type": "string" } },
+          "priority": { "type": "integer" },
+          "outline": { "$ref": "#/$defs/polygon" },
+          "keepout": {
+            "description": "null for a copper zone; for a rule area, what it forbids",
+            "oneOf": [
+              { "type": "null" },
+              {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "tracks": { "type": "boolean" },
+                  "vias": { "type": "boolean" },
+                  "pads": { "type": "boolean" },
+                  "copper_pour": { "type": "boolean" },
+                  "footprints": { "type": "boolean" }
+                }
+              }
+            ]
+          },
+          "min_thickness": { "$ref": "#/$defs/length" },
+          "clearance": { "$ref": "#/$defs/length" },
+          "filled": {
+            "type": "object",
+            "description": "Filled copper per layer name, as stored in the file (not refilled)",
+            "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/polygon" } }
+          }
+        }
+      }
+    },
+    "graphics": {
+      "type": "array",
+      "description": "Board-level drawings and text (not footprint ones). Compared in a looser group",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["layer", "kind"],
+        "properties": {
+          "uuid": { "type": "string" },
+          "layer": { "type": "string" },
+          "kind": { "enum": ["line", "arc", "circle", "rect", "polygon", "curve", "text", "textbox", "dimension", "image"] },
+          "points": { "type": "array", "items": { "$ref": "#/$defs/point" } },
+          "width": { "$ref": "#/$defs/length" },
+          "filled": { "type": "boolean" },
+          "text": { "type": "string" }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "length": { "type": "integer", "description": "Nanometres" },
+    "angle": { "type": "integer", "description": "Tenths of a degree, 0 <= a < 3600" , "minimum": 0, "maximum": 3599 },
+    "point": { "type": "array", "items": { "type": "integer" }, "minItems": 2, "maxItems": 2 },
+    "net_ref": { "type": ["string", "null"], "description": "Net name; null for no net" },
+    "polygon": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["outer", "holes"],
+      "properties": {
+        "outer": { "type": "array", "items": { "$ref": "#/$defs/point" }, "minItems": 3 },
+        "holes": { "type": "array", "items": { "type": "array", "items": { "$ref": "#/$defs/point" }, "minItems": 3 } }
+      }
+    },
+    "footprint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["reference", "lib_id", "position", "rotation", "side", "attributes", "pads"],
+      "properties": {
+        "uuid": { "type": "string" },
+        "reference": { "type": "string" },
+        "value": { "type": "string" },
+        "lib_id": { "type": "string", "description": "library:footprint" },
+        "position": { "$ref": "#/$defs/point" },
+        "rotation": { "$ref": "#/$defs/angle" },
+        "side": { "enum": ["front", "back"] },
+        "locked": { "type": "boolean" },
+        "attributes": {
+          "type": "array",
+          "description": "Sorted: smd, through_hole, board_only, exclude_from_pos_files, exclude_from_bom, dnp",
+          "items": { "enum": ["smd", "through_hole", "board_only", "exclude_from_pos_files", "exclude_from_bom", "dnp"] }
+        },
+        "courtyard": { "type": "object", "description": "Courtyard polygons per side: {front: [polygon], back: [polygon]}", "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/polygon" } } },
+        "pads": { "type": "array", "items": { "$ref": "#/$defs/pad" } }
+      }
+    },
+    "pad": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["number", "kind", "shape", "position", "rotation", "size", "layers", "net", "polygons"],
+      "properties": {
+        "uuid": { "type": "string" },
+        "number": { "type": "string", "description": "Pad number; empty string for an unnumbered pad" },
+        "kind": { "enum": ["smd", "thru_hole", "np_thru_hole", "connect"] },
+        "shape": { "enum": ["circle", "rect", "oval", "trapezoid", "roundrect", "chamfered_rect", "custom"] },
+        "position": { "$ref": "#/$defs/point", "description": "Absolute board position" },
+        "rotation": { "$ref": "#/$defs/angle", "description": "Absolute rotation" },
+        "size": { "$ref": "#/$defs/point" },
+        "layers": { "type": "array", "items": { "type": "string" }, "description": "Expanded layer names (no wildcards), sorted by layer id" },
+        "drill": {
+          "oneOf": [
+            { "type": "null" },
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["shape", "size"],
+              "properties": {
+                "shape": { "enum": ["circle", "oblong"] },
+                "size": { "$ref": "#/$defs/point" },
+                "offset": { "$ref": "#/$defs/point" }
+              }
+            }
+          ]
+        },
+        "net": { "$ref": "#/$defs/net_ref" },
+        "polygons": {
+          "type": "object",
+          "description": "Absolute copper outline per copper layer name (KiCad: GetEffectivePolygon). Curved edges are compared with a 1000 nm tolerance",
+          "additionalProperties": { "type": "array", "items": { "$ref": "#/$defs/polygon" } }
+        }
+      }
+    }
+  }
+}

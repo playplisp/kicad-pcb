@@ -1,0 +1,21 @@
+name: release
+# Push a tag vX.Y.Z whose version matches Cargo.toml to publish kicad-pcb to crates.io.
+on:
+  push:
+    tags: ["v*"]
+permissions:
+  contents: read
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Tag matches the crate version
+        run: |
+          v=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="kicad-pcb") | .version')
+          test "v$v" = "$GITHUB_REF_NAME"
+      - run: cargo test
+      - run: cargo publish -p kicad-pcb
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
