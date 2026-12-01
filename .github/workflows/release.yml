@@ -1,21 +1,45 @@
 name: release
-# Push a tag vX.Y.Z whose version matches Cargo.toml to publish kicad-pcb to crates.io.
+# Releasing is a version bump: when main's kicad-pcb version has no tag v<version> yet,
+# this tests, publishes the crate to crates.io, then creates the tag and GitHub release.
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
 permissions:
-  contents: read
+  contents: write
+concurrency:
+  group: release
+  cancel-in-progress: false
 jobs:
-  publish:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: dtolnay/rust-toolchain@stable
-      - name: Tag matches the crate version
+      - name: Find the version and whether it is released
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           v=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="kicad-pcb") | .version')
-          test "v$v" = "$GITHUB_REF_NAME"
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+          if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$v" >/dev/null 2>&1; then
+            echo "new=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+          code=$(curl -s -o /dev/null -w '%{http_code}' -A "playplisp/kicad-pcb release workflow" \
+            "https://crates.io/api/v1/crates/kicad-pcb/$v")
+          echo "on_crates=$([ "$code" = 200 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.v.outputs.new == 'true'
       - run: cargo test
-      - run: cargo publish -p kicad-pcb
+        if: steps.v.outputs.new == 'true'
+      - name: Publish to crates.io
+        if: steps.v.outputs.new == 'true' && steps.v.outputs.on_crates == 'false'
+        run: cargo publish -p kicad-pcb
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
+      - name: Tag and GitHub release
+        if: steps.v.outputs.new == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "v${{ steps.v.outputs.version }}" --target "$GITHUB_SHA" --title "kicad-pcb ${{ steps.v.outputs.version }}" --generate-notes
