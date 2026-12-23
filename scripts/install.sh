@@ -40,14 +40,14 @@ fi
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 curl -fsSL --retry 3 -o "$tmp/SHA256SUMS" "$base/SHA256SUMS"
-asset="$(awk -v t="-$target.$ext" 'index($2, t) { print $2 }' "$tmp/SHA256SUMS" | head -n 1)"
+asset="$(awk -v t="-$target.$ext" '{ sub(/^\*/, "", $2) } index($2, t) { print $2 }' "$tmp/SHA256SUMS" | head -n 1)"
 if [ -z "$asset" ]; then
   echo "this release has no build for $target" >&2
   exit 1
 fi
 curl -fsSL --retry 3 -o "$tmp/$asset" "$base/$asset"
 
-want="$(awk -v a="$asset" '$2 == a { print $1 }' "$tmp/SHA256SUMS")"
+want="$(awk -v a="$asset" '{ sub(/^\*/, "", $2) } $2 == a { print $1 }' "$tmp/SHA256SUMS")"
 if command -v sha256sum >/dev/null 2>&1; then
   got="$(sha256sum "$tmp/$asset" | awk '{ print $1 }')"
 else
