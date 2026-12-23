@@ -10,6 +10,9 @@ on:
       - .github/workflows/binaries*.yml
 permissions:
   contents: read
+concurrency:
+  group: binaries-pr-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   binaries:
     uses: ./.github/workflows/binaries.yml
