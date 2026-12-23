@@ -66,7 +66,7 @@ It also builds for WebAssembly, so it runs in a browser with the board never lea
 
 ## The demo tools
 
-`crates/kicad-demos` has five small command-line tools built on the library. Install them with
+`crates/kicad-demos` has five small command-line tools built on the library. Each release has them prebuilt (see "Try it on your board" above), or install them with
 `cargo install --git https://github.com/playplisp/kicad-pcb kicad-demos`.
 
 | Tool | What it does | Exits with 1 when |
@@ -77,7 +77,24 @@ It also builds for WebAssembly, so it runs in a browser with the board never lea
 | `kicad-diff old.kicad_pcb new.kicad_pcb [-o diff.html]` | Lists parts added, removed, moved, rotated or flipped, value and footprint changes, nets added, removed or renamed, and pads reconnected. `-o` draws both boards side by side. | the boards differ |
 | `kicad-build spec.json -o board.kicad_pcb` | Makes a board from a short JSON spec: the outline, the parts (each a `.kicad_mod` file with a reference, position, rotation and side) and the nets. KiCad opens it with every part placed and every pad on its net. | the spec is wrong |
 
-A hardware repo can run the check on every pull request. It needs no KiCad:
+## Try it on your board
+
+You need no KiCad and no Rust. Download the tools (Linux, macOS or Windows with Git Bash), then check a board:
+
+```
+curl -fsSL https://raw.githubusercontent.com/playplisp/kicad-pcb/main/scripts/install.sh | bash
+export PATH="$HOME/.kicad-pcb/bin:$PATH"
+kicad-check --github path/to/your-board.kicad_pcb
+```
+
+The script puts all five tools in `~/.kicad-pcb/bin` and checks the download against the release's `SHA256SUMS`.
+The check exits with 1 when it finds a problem. A worked example with a good
+board and a broken one, and their exact output, is in [`examples/divider`](examples/divider).
+
+## Check every pull request
+
+Add this file to your hardware repo as `.github/workflows/kicad-check.yml`. The action downloads the prebuilt tools,
+so a run takes seconds:
 
 ```yaml
 on: pull_request
@@ -86,9 +103,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: cargo install --git https://github.com/playplisp/kicad-pcb kicad-demos --bin kicad-check
-      - run: kicad-check --github --rules hw/rules.json hw/*.kicad_pcb
+      - uses: playplisp/kicad-pcb@main
+        with:
+          files: |
+            hw/*.kicad_pcb
+          # rules: hw/rules.json   # optional
 ```
+
+Problems show on the pull request as errors on the board file. Use `version:` to pin the tools to a release (such as `version: v0.1.1`);
+the default is the latest one. If you would rather build the tool yourself:
+`cargo install --git https://github.com/playplisp/kicad-pcb kicad-demos --bin kicad-check`.
 
 A rules file only sets what differs from the defaults:
 

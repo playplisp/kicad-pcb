@@ -12,6 +12,9 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      binaries: ${{ steps.bins.outputs.binaries }}
     steps:
       - uses: actions/checkout@v4
       - name: Find the version and whether it is released
@@ -21,6 +24,7 @@ jobs:
         run: |
           v=$(cargo metadata --no-deps --format-version 1 | jq -r '.packages[] | select(.name=="kicad-pcb") | .version')
           echo "version=$v" >> "$GITHUB_OUTPUT"
+          echo "tag=v$v" >> "$GITHUB_OUTPUT"
           if gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/v$v" >/dev/null 2>&1; then
             echo "new=false" >> "$GITHUB_OUTPUT"
           else
@@ -42,4 +46,19 @@ jobs:
         if: steps.v.outputs.new == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "v${{ steps.v.outputs.version }}" --target "$GITHUB_SHA" --title "kicad-pcb ${{ steps.v.outputs.version }}" --generate-notes
+        run: gh release create "v${{ steps.v.outputs.version }}" --target "$GITHUB_SHA" --title "kicad-pcb ${{ steps.v.outputs.version }}" --generate-notes --latest=false
+      - name: Does the release still need binaries?
+        id: bins
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          n=$(gh api "repos/$GITHUB_REPOSITORY/releases/tags/v${{ steps.v.outputs.version }}" --jq '[.assets[].name | select(. == "SHA256SUMS")] | length' 2>/dev/null) || n=0
+          echo "binaries=$([ "$n" = 0 ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+  binaries:
+    needs: release
+    if: needs.release.outputs.binaries == 'true'
+    uses: ./.github/workflows/binaries.yml
+    with:
+      tag: ${{ needs.release.outputs.tag }}
+    permissions:
+      contents: write

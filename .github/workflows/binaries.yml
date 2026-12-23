@@ -1,0 +1,108 @@
+name: binaries
+# Builds the five command-line tools for each platform, tests them on Linux, macOS and Windows,
+# then (when publish is true) attaches them, with SHA256SUMS, to the GitHub release <tag>.
+# The release workflow calls this with publish; pull requests call it without, so nothing is released.
+# Run it by hand to backfill a release that has no binaries.
+on:
+  workflow_call:
+    inputs:
+      tag:
+        type: string
+        required: true
+      publish:
+        type: boolean
+        default: true
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, such as v0.1.1
+        type: string
+        required: true
+      publish:
+        type: boolean
+        default: true
+permissions:
+  contents: write
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, target: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, target: aarch64-unknown-linux-musl }
+          - { os: macos-latest, target: aarch64-apple-darwin }
+          - { os: macos-latest, target: x86_64-apple-darwin }
+          - { os: windows-latest, target: x86_64-pc-windows-msvc }
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.publish && inputs.tag || github.sha }}
+          path: src
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - name: Install musl tools
+        if: contains(matrix.target, 'musl')
+        run: sudo apt-get update && sudo apt-get install -y musl-tools
+      - run: cargo build --release --locked -p kicad-demos --target ${{ matrix.target }}
+        working-directory: src
+      - run: ../scripts/package.sh "${{ inputs.tag }}" "${{ matrix.target }}" ../dist
+        working-directory: src
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.target }}
+          path: dist/*.*
+  test:
+    # Install the built files the way a user does and check a board, on each OS, before anything is released.
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums
+        shell: bash
+        working-directory: dist
+        run: |
+          sha256sum kicad-pcb-* > SHA256SUMS 2>/dev/null || shasum -a 256 kicad-pcb-* > SHA256SUMS
+          if w=$(pwd -W 2>/dev/null); then echo "url=file:///$w" >> "$GITHUB_ENV"; else echo "url=file://$(pwd)" >> "$GITHUB_ENV"; fi
+      - uses: ./
+        with:
+          download_url: ${{ env.url }}
+          files: |
+            examples/divider/divider.kicad_pcb
+      - name: A broken board must fail the check
+        shell: bash
+        run: |
+          export PATH="$RUNNER_TEMP/kicad-pcb-bin:$PATH"
+          if kicad-check examples/divider/divider-r1-off-board.kicad_pcb; then echo "expected a failure"; exit 1; fi
+  publish:
+    if: inputs.publish
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Checksums and upload
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum kicad-pcb-* > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "${{ inputs.tag }}" kicad-pcb-* SHA256SUMS --clobber --repo "$GITHUB_REPOSITORY"
+          gh release edit "${{ inputs.tag }}" --latest --repo "$GITHUB_REPOSITORY"
