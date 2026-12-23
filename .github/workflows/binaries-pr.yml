@@ -1,0 +1,23 @@
+name: binaries-pr
+# On a pull request that touches the release tooling: build the tools for every platform and test
+# them with the action, on Linux, macOS and Windows. Nothing is released.
+on:
+  pull_request:
+    paths:
+      - action.yml
+      - scripts/**
+      - examples/**
+      - .github/workflows/binaries*.yml
+permissions:
+  contents: read
+concurrency:
+  group: binaries-pr-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  binaries:
+    uses: ./.github/workflows/binaries.yml
+    with:
+      tag: v0.0.0-pr
+      publish: false
+    permissions:
+      contents: write   # the called workflow asks for it; its publish job is skipped here

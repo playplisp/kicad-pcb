@@ -1,0 +1,53 @@
+name: kicad-pcb check
+description: Check KiCad boards (fab limits, outline, references, courtyards) on every pull request. Needs no KiCad and no Rust.
+branding:
+  icon: check-circle
+  color: purple
+inputs:
+  files:
+    description: Board files or globs to check, one per line.
+    required: true
+  rules:
+    description: Optional rules file (JSON) that overrides the defaults.
+    required: false
+    default: ''
+  version:
+    description: Release to use, such as v0.1.1. The default is the latest release.
+    required: false
+    default: latest
+  download_url:
+    description: Where to download the release files from, for testing. The default is the GitHub release.
+    required: false
+    default: ''
+runs:
+  using: composite
+  steps:
+    - name: Install the prebuilt tools
+      shell: bash
+      env:
+        VERSION: ${{ inputs.version }}
+        KICAD_PCB_BASE_URL: ${{ inputs.download_url }}
+      run: |
+        dir="$RUNNER_TEMP/kicad-pcb-bin"
+        "${{ github.action_path }}/scripts/install.sh" --version "$VERSION" --dir "$dir" >/dev/null
+        echo "$dir" >> "$GITHUB_PATH"
+    - name: Check the boards
+      shell: bash
+      env:
+        FILES: ${{ inputs.files }}
+        RULES: ${{ inputs.rules }}
+      run: |
+        shopt -s nullglob
+        shopt -s globstar 2>/dev/null || true   # ** needs bash 4; macOS has 3.2
+        boards=()
+        while IFS= read -r pattern; do
+          [ -z "$pattern" ] && continue
+          matched=( $pattern )
+          if [ ${#matched[@]} -eq 0 ]; then
+            echo "::error::no board matches $pattern"; exit 1
+          fi
+          boards+=( "${matched[@]}" )
+        done <<< "$FILES"
+        args=( --github )
+        [ -n "$RULES" ] && args+=( --rules "$RULES" )
+        kicad-check "${args[@]}" "${boards[@]}"
